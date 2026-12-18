@@ -8,14 +8,12 @@ import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveDriveKinematics;
 import org.wpilib.math.kinematics.SwerveModulePosition;
 import org.wpilib.math.kinematics.SwerveModuleVelocity;
-import org.wpilib.smartdashboard.Field2d;
 import org.wpilib.telemetry.Telemetry;
 import org.wpilib.command2.SubsystemBase;
 import frc.robot.Constants.ConfigConsts;
 import frc.robot.Constants.DriveConsts;
 import frc.robot.simulation.PigeonWithSim;
 import frc.robot.Constants.SimConsts;
-import org.wpilib.framework.RobotBase;
 
 import org.wpilib.networktables.NetworkTableInstance;
 import org.wpilib.networktables.StructArrayPublisher;
@@ -188,10 +186,10 @@ public class SwerveDrive extends SubsystemBase
         Telemetry.log("turn speed", turnSpeed); // used to test simulation turn superspeed
         // NOTE: The angle that "getRotation2d()" returns is CCW positive.
         Rotation2d gyroAngle = gyroRotation2d();
-        ChassisVelocities chassisSpeeds = ChassisVelocities.fromFieldRelativeSpeeds(xSpeed, ySpeed, turnSpeed, gyroAngle);
+        ChassisVelocities chassisSpeeds = new ChassisVelocities(xSpeed, ySpeed, turnSpeed).toRobotRelative(gyroAngle);
 
         SwerveModuleVelocity[] moduleStates = DriveConsts.driveKinematics.toSwerveModuleVelocities(chassisSpeeds);
-        SwerveDriveKinematics.desaturateWheelSpeeds(moduleStates, DriveConsts.maxMetersPerSecToMotorSpeed);
+        moduleStates = SwerveDriveKinematics.desaturateWheelVelocities(moduleStates, DriveConsts.maxMetersPerSecToMotorSpeed);
 
         boolean ignoreLowSpeed = true;
         lfModule.setDesiredState(moduleStates[0], ignoreLowSpeed);
