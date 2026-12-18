@@ -1,7 +1,7 @@
 package frc.robot.commands;
 
 import org.wpilib.system.Timer;
-import org.wpilib.smartdashboard.SmartDashboard;
+import org.wpilib.telemetry.Telemetry;
 import org.wpilib.command2.Command;
 import frc.robot.subsystems.SwerveDrive;
 
@@ -50,17 +50,17 @@ public class MoveTo extends Command {
         double anglePidResult = swerveDrive.turn_pid_for_moving.calculate(currentRadians, startRadians);
 
         // smartdashboard things
-        SmartDashboard.putNumber("LF Module Distance", lfDist);
-        SmartDashboard.putNumber("Current Distance", currentDist);
-        SmartDashboard.putNumber("Move PID Result", pidResult);
-        SmartDashboard.putNumber("Move PID Error", swerveDrive.move_pid.getError());
+        Telemetry.log("LF Module Distance", lfDist);
+        Telemetry.log("Current Distance", currentDist);
+        Telemetry.log("Move PID Result", pidResult);
+        Telemetry.log("Move PID Error", swerveDrive.move_pid.getError());
 
         if (pidResult > 1.75) pidResult = 1.75;
         else if (pidResult < -1.75) pidResult = -1.75;
         
         swerveDrive.SetModules(pidResult * -xDirection, pidResult * -yDirection, anglePidResult);
         
-        SmartDashboard.putNumber("yDirection", yDirection);
+        Telemetry.log("yDirection", yDirection);
     }
 
     public boolean isFinished(){

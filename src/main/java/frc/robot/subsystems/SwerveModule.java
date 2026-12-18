@@ -6,8 +6,9 @@ import com.ctre.phoenix6.signals.NeutralModeValue;
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.SwerveModulePosition;
-import org.wpilib.math.kinematics.SwerveModuleState;
-import org.wpilib.smartdashboard.SmartDashboard;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
+import org.wpilib.telemetry.Telemetry;
+
 import com.ctre.phoenix6.sim.TalonFXSimState.MotorType;
 import frc.robot.Constants.SimConsts;
 import frc.robot.Constants.DriveConsts;
@@ -102,8 +103,8 @@ public class SwerveModule {
         return (this.reverseAbsoluteEncoder ? -angleRad : angleRad);
     }
 
-    public SwerveModuleState getModuleState() {
-        return new SwerveModuleState(
+    public SwerveModuleVelocity getModuleState() {
+        return new SwerveModuleVelocity(
                 getDriveVelocity(), new Rotation2d(getAbsoluteEncoderRad()));
     }
 
@@ -112,7 +113,7 @@ public class SwerveModule {
                 getDrivePosition(), new Rotation2d(getAbsoluteEncoderRad()));
     }
 
-    public void setDesiredState(SwerveModuleState state, boolean ignoreLowSpeed) {
+    public void setDesiredState(SwerveModuleVelocity state, boolean ignoreLowSpeed) {
         // This "if" condition prevents the wheels from swinging back to their
         // neutral position when the joysticks are let go.
         if (ignoreLowSpeed && Math.abs(state.velocity) < 0.02) {
@@ -151,10 +152,8 @@ public class SwerveModule {
 	}
 
     public void log() {
-        SmartDashboard.putNumber( moduleName + " speed",
-                                  getDrivePosition() );
-        SmartDashboard.putNumber( moduleName + " velocity",
-                                  getDriveVelocity() );
+        Telemetry.log(moduleName + " speed", getDrivePosition());
+        Telemetry.log(moduleName + " velocity", getDriveVelocity());
     }
 
 

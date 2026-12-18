@@ -4,7 +4,7 @@ import frc.robot.Constants.SimConsts;
 
 import org.wpilib.math.system.DCMotor;
 import org.wpilib.simulation.DCMotorSim;
-import org.wpilib.math.system.LinearSystemId;
+import org.wpilib.math.system.Models;
 import static org.wpilib.units.Units.Volts;
 import org.wpilib.system.RobotController;
 import org.wpilib.units.measure.Voltage;

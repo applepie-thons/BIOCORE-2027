@@ -1,8 +1,5 @@
 package frc.robot.subsystems;
 
-import com.studica.frc.AHRS;
-import com.studica.frc.AHRS.NavXComType;
-
 import org.wpilib.math.controller.PIDController;
 import org.wpilib.math.estimator.SwerveDrivePoseEstimator;
 import org.wpilib.math.geometry.Pose2d;
@@ -10,9 +7,9 @@ import org.wpilib.math.geometry.Rotation2d;
 import org.wpilib.math.kinematics.ChassisVelocities;
 import org.wpilib.math.kinematics.SwerveDriveKinematics;
 import org.wpilib.math.kinematics.SwerveModulePosition;
-import org.wpilib.math.kinematics.SwerveModuleState;
+import org.wpilib.math.kinematics.SwerveModuleVelocity;
 import org.wpilib.smartdashboard.Field2d;
-import org.wpilib.smartdashboard.SmartDashboard;
+import org.wpilib.telemetry.Telemetry;
 import org.wpilib.command2.SubsystemBase;
 import frc.robot.Constants.ConfigConsts;
 import frc.robot.Constants.DriveConsts;
@@ -78,8 +75,6 @@ public class SwerveDrive extends SubsystemBase
             ConfigConsts.reverseRbEncoder,
             ConfigConsts.reverseRbSpeedEncoder);
 
-    public AHRS navxMxp = new AHRS(NavXComType.kMXP_SPI);
-
     // We don't actually have a CTRE Pigeon (though we might in the future; we'll
     // see how good the SystemCore's gyro is). Instantiate one here anyways purely
     // for simulation purposes.
@@ -87,9 +82,9 @@ public class SwerveDrive extends SubsystemBase
         "gyro", SimConsts.pigeonCanId, () -> angularVelocityRadPerSec());
 
     // For visualizing Swerve modules in AdvantageScope.
-    private final StructArrayPublisher<SwerveModuleState> swerveModuleStatePublisher =
+    private final StructArrayPublisher<SwerveModuleVelocity> swerveModuleStatePublisher =
       NetworkTableInstance.getDefault()
-          .getStructArrayTopic("SmartDashboard/SwerveStates", SwerveModuleState.struct)
+          .getStructArrayTopic("Telemetry/SwerveStates", SwerveModuleVelocity.struct)
           .publish();
 
     private final StructPublisher<Rotation2d> rotationPublisher =
@@ -108,8 +103,6 @@ public class SwerveDrive extends SubsystemBase
 
     private Pose2d m_pose = new Pose2d();
 
-    private Field2d m_field = new Field2d();
-
     public SwerveDrive()
     {
         ResetGyro();
@@ -121,8 +114,8 @@ public class SwerveDrive extends SubsystemBase
         move_pid.setIZone(0.2);
     };
 
-    public SwerveModuleState[] getModuleStates() {
-        return new SwerveModuleState[] {
+    public SwerveModuleVelocity[] getModuleStates() {
+        return new SwerveModuleVelocity[] {
             lfModule.getModuleState(),
             rfModule.getModuleState(),
             lbModule.getModuleState(),
@@ -152,7 +145,6 @@ public class SwerveDrive extends SubsystemBase
             try
             {
                 Thread.sleep(1000);
-                navxMxp.reset();
 
                 //initialize after gyro is reset, because it needs the gyro position for initialization
                 // odometry = new SwerveDriveOdometry(DriveConsts.driveKinematics, gyroRotation2d(), getModulePositions());
@@ -160,12 +152,7 @@ public class SwerveDrive extends SubsystemBase
         }).start();
     }
 
-    public Rotation2d gyroRotation2d() {
-        if (RobotBase.isSimulation()) {
-            return Rotation2d.fromDegrees(pigeon.getYaw().getValueAsDouble());
-        }
-        return navxMxp.getRotation2d();
-    }
+    public Rotation2d gyroRotation2d() { return Rotation2d.fromDegrees(pigeon.getYaw().getValueAsDouble()); }
 
     public void UpdateTurnPIDController(PIDController pid, double errorTolerance)
     {
@@ -198,12 +185,12 @@ public class SwerveDrive extends SubsystemBase
     // Things still work as far as I can tell despite this, so keep this as-is.
     public void SetModules(double xSpeed, double ySpeed, double turnSpeed)
     {
-        SmartDashboard.putNumber("turn speed", turnSpeed); // used to test simulation turn superspeed
+        Telemetry.log("turn speed", turnSpeed); // used to test simulation turn superspeed
         // NOTE: The angle that "getRotation2d()" returns is CCW positive.
         Rotation2d gyroAngle = gyroRotation2d();
         ChassisVelocities chassisSpeeds = ChassisVelocities.fromFieldRelativeSpeeds(xSpeed, ySpeed, turnSpeed, gyroAngle);
 
-        SwerveModuleState[] moduleStates = DriveConsts.driveKinematics.toSwerveModuleStates(chassisSpeeds);
+        SwerveModuleVelocity[] moduleStates = DriveConsts.driveKinematics.toSwerveModuleVelocities(chassisSpeeds);
         SwerveDriveKinematics.desaturateWheelSpeeds(moduleStates, DriveConsts.maxMetersPerSecToMotorSpeed);
 
         boolean ignoreLowSpeed = true;
@@ -219,7 +206,7 @@ public class SwerveDrive extends SubsystemBase
     {
         double speed = 0;
         Rotation2d rot2d = new Rotation2d(angleRadians);
-        SwerveModuleState swerveModuleState = new SwerveModuleState(speed, rot2d);
+        SwerveModuleVelocity swerveModuleState = new SwerveModuleVelocity(speed, rot2d);
 
         boolean ignoreLowSpeed = false;
         lfModule.setDesiredState(swerveModuleState, ignoreLowSpeed);
@@ -247,8 +234,8 @@ public class SwerveDrive extends SubsystemBase
         double currentRadians = -gyroRotation2d().getRadians();
         double output = turn_pid.calculate(currentRadians, Math.toRadians(degree - 180));
 
-        SmartDashboard.putNumber("PID Output", output);
-        SmartDashboard.putNumber("PID Error", turn_pid.getError());
+        Telemetry.log("PID Output", output);
+        Telemetry.log("PID Error", turn_pid.getError());
 
         if (turn_pid.atSetpoint())
         {
@@ -269,9 +256,6 @@ public class SwerveDrive extends SubsystemBase
         rotationPublisher.set(gyroRotation2d());
 
         m_pose = m_swerveOdometryEstimator.update(gyroRotation2d(), getModulePositions());
-        // put into dashboard for simulation
-        m_field.setRobotPose(m_pose);
-        SmartDashboard.putData(m_field);
 
         posePublisher.set(m_pose);
     }
