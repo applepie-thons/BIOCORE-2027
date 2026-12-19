@@ -9,6 +9,7 @@ import static org.wpilib.units.Units.Volts;
 import static org.wpilib.units.Units.Radians;
 import org.wpilib.units.measure.Angle;
 
+import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.hardware.core.CorePigeon2;
 import com.ctre.phoenix6.sim.Pigeon2SimState;
 
@@ -20,7 +21,7 @@ public class PigeonWithSim extends CorePigeon2 {
 
     // getCurrRadPerSec returns a CCW positive value.
     public PigeonWithSim(String name, int canId, DoubleSupplier getCurrRadPerSec) {
-        super(canId);
+        super(canId, new CANBus());
 
         m_name = name;
         m_getCurrRadPerSec = getCurrRadPerSec;

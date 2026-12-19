@@ -121,7 +121,7 @@ public class SwerveModule {
             return;
         }
 
-        state.optimize(getModuleState().angle);
+        state = state.optimize(getModuleState().angle);
 
         // The SwerveDriveKinematics page of WPILib says that this improves the "skew"
         // of swerve drive when changing direction. It does this by reducing the speed of

@@ -14,6 +14,9 @@ import com.ctre.phoenix6.sim.TalonFXSimState;
 import com.ctre.phoenix6.sim.TalonFXSimState.MotorType;
 import com.ctre.phoenix6.sim.ChassisReference;
 
+import com.ctre.phoenix6.CANBus;
+import com.ctre.phoenix6.controls.DutyCycleOut;
+
 // The code here is modeled based off of CTRE's "Introduction to Simulation".
 // https://v6.docs.ctr-electronics.com/en/stable/docs/api-reference/simulation/simulation-intro.html
 
@@ -26,6 +29,7 @@ public class TalonFXWithSim extends TalonFX {
     private final double m_momentOfInertia;
     public final double m_gearRatio;
     private final DCMotorSim m_motorModel;
+    private final DutyCycleOut m_dutyCycle = new DutyCycleOut(0);
 
     // momentOfInertia - Moment of intertia in (kg * m^2). This value is
     // measure of how easy/difficult it is for an object to accelerate or
@@ -38,7 +42,7 @@ public class TalonFXWithSim extends TalonFX {
     // rotate once.
     public TalonFXWithSim(String name, int canId, MotorType motorType,
                           double momentOfInertia, double gearRatio) {
-        super(canId);
+        super(canId, new CANBus());
 
         m_name = name;
 
@@ -52,13 +56,13 @@ public class TalonFXWithSim extends TalonFX {
         int numMotors = 1;
         if (m_motorType == TalonFXSimState.MotorType.KrakenX60) {
             m_motorModel = new DCMotorSim(
-                LinearSystemId.createDCMotorSystem(
+                Models.singleJointedArmFromPhysicalConstants(
                     DCMotor.getKrakenX60(numMotors), m_momentOfInertia, m_gearRatio),
                 DCMotor.getKrakenX60(numMotors));
 
         } else if (m_motorType == TalonFXSimState.MotorType.KrakenX44) {
             m_motorModel = new DCMotorSim(
-                LinearSystemId.createDCMotorSystem(
+                Models.singleJointedArmFromPhysicalConstants(
                     DCMotor.getKrakenX44(numMotors), m_momentOfInertia, m_gearRatio),
                 DCMotor.getKrakenX44(numMotors));
 
@@ -73,6 +77,10 @@ public class TalonFXWithSim extends TalonFX {
         SimulationContext.allTalonFx.add(this);
     }
 
+    public void set(double speed) {
+        setControl(m_dutyCycle.withOutput(speed));
+    }
+
     public void simPeriodic() {
         m_motorSimState.setSupplyVoltage(RobotController.getBatteryVoltage());
         Voltage motorVoltage = m_motorSimState.getMotorVoltageMeasure();
@@ -80,10 +88,11 @@ public class TalonFXWithSim extends TalonFX {
         m_motorModel.setInputVoltage(motorVoltage.in(Volts));
         m_motorModel.update(SimConsts.loopTimeSec);
 
+        double radToRot = 1.0 / (2.0 * Math.PI);
         m_motorSimState.setRawRotorPosition(
-            m_motorModel.getAngularPosition().times(m_gearRatio));
+            m_motorModel.getAngularPosition() * m_gearRatio * radToRot);
         m_motorSimState.setRotorVelocity(
-            m_motorModel.getAngularVelocity().times(m_gearRatio));
+            m_motorModel.getAngularVelocity() * m_gearRatio * radToRot);
 
         /*
         SmartDashboard.putNumber( m_name + "/Pos with gearRatio",

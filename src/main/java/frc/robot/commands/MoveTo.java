@@ -33,7 +33,7 @@ public class MoveTo extends Command {
 
     public void initialize() {
         startDistance = swerveDrive.lfModule.getDrivePosition();
-        startRadians = -swerveDrive.navxMxp.getRotation2d().getRadians();
+        startRadians = -swerveDrive.gyroRotation2d().getRadians();
         startTime = Timer.getTimestamp();
     }
 
@@ -42,7 +42,7 @@ public class MoveTo extends Command {
         double lfDist = swerveDrive.lfModule.getDrivePosition();
         double currentDist = lfDist - startDistance;
         double pidResult = swerveDrive.move_pid.calculate(Math.abs(currentDist), meters);
-        double currentRadians = -swerveDrive.navxMxp.getRotation2d().getRadians();
+        double currentRadians = -swerveDrive.gyroRotation2d().getRadians();
         
         elapsedTime = Timer.getTimestamp() - startTime;
 
