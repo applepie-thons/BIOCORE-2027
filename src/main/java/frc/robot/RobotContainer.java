@@ -31,6 +31,12 @@ public class RobotContainer {
   /** The container for the robot. Contains subsystems, IO devices, and commands. */
   public RobotContainer() {
 
+    // disable auto-deadbands to replace them with custom ones defined in the SwerveControl command class
+    m_driverController.getController().setLeftXDeadband(0);
+    m_driverController.getController().setLeftYDeadband(0);
+    m_driverController.getController().setRightXDeadband(0);
+    m_driverController.getController().setRightYDeadband(0);
+
     driveSubsystem.setDefaultCommand(
         new SwerveControl(
             () -> m_driverController.getLeftX(),

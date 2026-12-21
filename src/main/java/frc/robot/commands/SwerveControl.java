@@ -3,6 +3,8 @@ package frc.robot.commands;
 import java.util.function.DoubleSupplier;
 
 import org.wpilib.command2.Command;
+import org.wpilib.math.util.MathUtil;
+
 import frc.robot.Constants.DriveConsts;
 import frc.robot.subsystems.SwerveDrive;
 
@@ -60,7 +62,7 @@ public class SwerveControl extends Command {
             ySpeed = 0.0;
             xSpeed = 0.0;
         }
-
+        
         if(Math.abs(rightJoystickX.getAsDouble()) < deadzone) rotSpeed = 0.0;
 
         m_swerveDrive.SetModules(xSpeed, ySpeed, rotSpeed);
