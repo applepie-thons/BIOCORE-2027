@@ -5,6 +5,7 @@ import frc.robot.Constants.SimConsts;
 import org.wpilib.system.RobotController;
 import static org.wpilib.units.Units.Volts;
 
+import com.ctre.phoenix6.CANBus;
 import com.ctre.phoenix6.hardware.core.CoreCANcoder;
 import com.ctre.phoenix6.sim.CANcoderSimState;
 
@@ -15,7 +16,7 @@ public class CANCoderWithSim extends CoreCANcoder {
     private final CANcoderSimState m_encoderSimState;
 
     public CANCoderWithSim(String name, int canId, TalonFXWithSim talonFx) {
-        super(canId);
+        super(canId, new CANBus());
 
         m_name = name;
         m_talonFx = talonFx;
